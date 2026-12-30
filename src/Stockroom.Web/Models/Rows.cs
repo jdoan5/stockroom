@@ -8,7 +8,7 @@ public sealed record ValuationRow
     public string WarehouseCode { get; init; } = "";
     public string WarehouseName { get; init; } = "";
     public int DistinctSkus { get; init; }
-    public int TotalUnits { get; init; }
+    public long TotalUnits { get; init; }   // BIGINT in the view: a sum of INTs can pass the INT limit
     public decimal ValuationAtCost { get; init; }
     public decimal ValuationAtRetail { get; init; }
 }
@@ -47,8 +47,8 @@ public sealed record PurchaseOrderRow
     public DateTime? ExpectedDate { get; init; }
     public DateTime? ReceivedDate { get; init; }
     public int LineCount { get; init; }
-    public int TotalOrdered { get; init; }
-    public int TotalReceived { get; init; }
+    public long TotalOrdered { get; init; }
+    public long TotalReceived { get; init; }
     public decimal TotalValue { get; init; }
 }
 

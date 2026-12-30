@@ -203,6 +203,34 @@ SET @after = (SELECT COUNT(*) FROM dbo.stock_movements);
 IF @after = @before AND @msg LIKE '50033 %' PRINT '10. adjustment below zero writes nothing ...... PASS';
 ELSE BEGIN PRINT '10. adjustment below zero writes nothing ...... FAIL'; SET @fail += 1; END;
 
+-- 11. The views' totals are BIGINT. Two balances of 1.5 billion each fit in an
+--     INT, but their sum doesn't, and the same goes for two purchase order lines
+--     of 2 billion. An INT sum fails with 8115, and the dashboard with it.
+SET @msg = NULL;
+DECLARE @units_before BIGINT, @units_after BIGINT, @ordered BIGINT;
+BEGIN TRY
+    BEGIN TRAN;
+    SET @units_before = (SELECT total_units FROM dbo.v_stock_valuation WHERE warehouse_id = @w);
+    INSERT INTO dbo.stock_movements (product_id, warehouse_id, movement_type, quantity)
+    SELECT product_id, @w, 'IN', 1500000000 FROM dbo.products WHERE sku IN ('ELEC-AUD-001', 'OFFC-PAP-001');
+    SET @units_after = (SELECT total_units FROM dbo.v_stock_valuation WHERE warehouse_id = @w);
+    UPDATE i SET quantity_ordered = 2000000000
+    FROM dbo.purchase_order_items i JOIN dbo.purchase_orders o ON o.po_id = i.po_id
+    WHERE o.po_number = 'PO-2026-0003';
+    SET @ordered = (SELECT total_ordered FROM dbo.v_purchase_order_summary WHERE po_number = 'PO-2026-0003');
+    ROLLBACK;
+END TRY
+BEGIN CATCH
+    IF @@TRANCOUNT > 0 ROLLBACK;
+    SET @msg = CONCAT(ERROR_NUMBER(), ' ', ERROR_MESSAGE());
+END CATCH;
+IF @units_after = @units_before + 3000000000 AND @ordered = 4000000000
+     PRINT '11. totals past the INT limit don''t overflow .. PASS';
+ELSE BEGIN
+     PRINT CONCAT('11. totals past the INT limit don''t overflow .. FAIL ', @msg);
+     SET @fail += 1;
+END;
+
 PRINT '';
 IF @fail = 0 PRINT 'ALL CHECKS PASSED';
 ELSE THROW 50099, N'Verification failed.', 1;

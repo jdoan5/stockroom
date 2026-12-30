@@ -1,4 +1,8 @@
 -- 03_views.sql — reporting views (also the source for the Power BI report).
+--
+-- SUM of an INT column is itself an INT, so a total can overflow (error 8115)
+-- while every row in it is fine. Quantities are cast to BIGINT before summing;
+-- the money sums don't need it, because DECIMAL already sums to DECIMAL(38,2).
 
 CREATE OR ALTER VIEW dbo.v_current_stock AS
 SELECT p.product_id, p.sku, p.name AS product_name, c.name AS category,
@@ -24,8 +28,8 @@ CREATE OR ALTER VIEW dbo.v_purchase_order_summary AS
 SELECT po.po_id, po.po_number, s.name AS supplier_name, w.code AS warehouse_code,
        po.status, po.order_date, po.expected_date, po.received_date,
        COUNT(poi.po_item_id)                     AS line_count,
-       SUM(poi.quantity_ordered)                 AS total_ordered,
-       SUM(poi.quantity_received)                AS total_received,
+       SUM(CAST(poi.quantity_ordered  AS BIGINT)) AS total_ordered,
+       SUM(CAST(poi.quantity_received AS BIGINT)) AS total_received,
        SUM(poi.quantity_ordered * poi.unit_cost) AS total_value
 FROM dbo.purchase_orders po
 JOIN dbo.suppliers  s ON s.supplier_id  = po.supplier_id
@@ -38,7 +42,7 @@ GO
 CREATE OR ALTER VIEW dbo.v_stock_valuation AS
 SELECT w.warehouse_id, w.code AS warehouse_code, w.name AS warehouse_name,
        COUNT(DISTINCT sl.product_id)  AS distinct_skus,
-       SUM(sl.quantity)               AS total_units,
+       SUM(CAST(sl.quantity AS BIGINT)) AS total_units,
        SUM(sl.quantity * p.unit_cost)  AS valuation_at_cost,
        SUM(sl.quantity * p.unit_price) AS valuation_at_retail
 FROM dbo.warehouses w
