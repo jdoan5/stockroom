@@ -1,21 +1,29 @@
-# Security Policy
+# Security policy
 
-## Supported Versions
+Stockroom is a portfolio demo, not a product. There are no releases or supported
+versions: only `main`, which is what gets deployed.
 
-Use this section to tell people about which versions of your project are
-currently being supported with security updates.
+## Reporting a problem
 
-| Version | Supported          |
-| ------- | ------------------ |
-| 5.1.x   | :white_check_mark: |
-| 5.0.x   | :x:                |
-| 4.0.x   | :white_check_mark: |
-| < 4.0   | :x:                |
+Please open a
+[private security advisory](https://github.com/jdoan5/stockroom/security/advisories/new)
+rather than a public issue. This is a personal project maintained in spare time,
+so expect a reply within about a week. There is no bounty.
 
-## Reporting a Vulnerability
+## Open on purpose
 
-Use this section to tell people how to report a vulnerability.
+These are choices, so there's no need to report them:
 
-Tell them where to go, how often they can expect to get an update on a
-reported vulnerability, what to expect if the vulnerability is accepted or
-declined, etc.
+- **The live demo has no login.** Anyone can add products, adjust and transfer
+  stock, and receive purchase orders, and everyone sees the result.
+- **Changes stay until the demo is re-seeded.** All of the data is made up. Please
+  don't enter anything personal or private.
+
+## What protects the rest
+
+- The app's database user can read, and can run four stored procedures. It can't
+  insert, update or delete in any table directly.
+- Every query is parameterised, and every write needs an anti-forgery token.
+- Passwords are kept out of the repo: in a gitignored `.env` locally, and in a
+  Container Apps secret in Azure.
+- CodeQL scans the code on GitHub.
